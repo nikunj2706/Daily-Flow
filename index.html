@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DailyFlow - Student Routine Helper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #222;
+    }
+    header {
+      background: #4c6fff;
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+    }
+    header h1 { font-size: 22px; margin-bottom: 4px; }
+    header p { font-size: 13px; opacity: 0.9; }
+
+    nav {
+      display: flex;
+      justify-content: space-around;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+    }
+    nav button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    nav button.active {
+      border-bottom-color: #4c6fff;
+      color: #4c6fff;
+      font-weight: 600;
+    }
+
+    main { padding: 16px; max-width: 800px; margin: auto; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 8px;
+    }
+
+    /* Plan section */
+    .plan-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .plan-form input,
+    .plan-form select {
+      padding: 6px 8px;
+      font-size: 13px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      flex: 1 1 120px;
+    }
+    .btn {
+      background: #4c6fff;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: #e4e7ff;
+      color: #333;
+    }
+    .task-list { list-style: none; margin-top: 8px; }
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+    .task-meta {
+      font-size: 11px;
+      color: #777;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      color: #fff;
+      margin-left: 4px;
+    }
+    .badge-study { background: #4c6fff; }
+    .badge-class { background: #00a884; }
+    .badge-personal { background: #ff8a3d; }
+
+    /* Focus section */
+    .timer-display {
+      font-size: 42px;
+      font-weight: bold;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .timer-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #555;
+    }
+
+    /* Habits */
+    .habit-list { list-style: none; }
+    .habit-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+    .habit-item input {
+      margin-right: 8px;
+    }
+    .streak {
+      font-size: 11px;
+      color: #777;
+    }
+
+    @media (max-width: 600px) {
+      .plan-form { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DailyFlow</h1>
+    <p>Simple planner, focus timer, and habit tracker for students</p>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-target="plan">Plan</button>
+    <button class="tab-btn" data-target="focus">Focus</button>
+    <button class="tab-btn" data-target="habits">Habits</button>
+  </nav>
+
+  <main>
+    <!-- PLAN SECTION -->
+    <section id="plan" class="section active">
+      <div class="card">
+        <h2>Today’s Plan</h2>
+        <p>Add your classes, study blocks, and personal tasks for today.</p>
+        <form class="plan-form" id="taskForm">
+          <input type="text" id="taskTitle" placeholder="Task title (e.g., Maths revision)" required />
+          <select id="taskType">
+            <option value="study">Study</option>
+            <option value="class">Class</option>
+            <option value="personal">Personal</option>
+          </select>
+          <input type="time" id="taskStart" />
+          <input type="time" id="taskEnd" />
+          <button type="submit" class="btn">Add Task</button>
+        </form>
+        <ul class="task-list" id="taskList"></ul>
+      </div>
+    </section>
+
+    <!-- FOCUS SECTION -->
+    <section id="focus" class="section">
+      <div class="card">
+        <h2>Focus Session</h2>
+        <p>Use a 25‑minute focus block to study without distractions.</p>
+        <input type="text" id="focusTask" placeholder="What are you focusing on?" style="width:100%;padding:6px 8px;font-size:13px;border:1px solid #ccc;border-radius:4px;margin-bottom:8px;" />
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="timer-controls">
+          <button class="btn" id="startBtn">Start</button>
+          <button class="btn secondary" id="pauseBtn">Pause</button>
+          <button class="btn secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="stats-bar">
+          <span>Today's focused minutes: <strong id="focusedMinutes">0</strong></span>
+          <span>Sessions completed: <strong id="sessionsDone">0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- HABITS SECTION -->
+    <section id="habits" class="section">
+      <div class="card">
+        <h2>Daily Habits</h2>
+        <p>Tick habits you completed today to build your streak.</p>
+        <ul class="habit-list" id="habitList">
+          <!-- Habits will be injected by JS -->
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // -------- TAB NAVIGATION --------
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const sections = document.querySelectorAll('.section');
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach(b => b.classList.remove('active'));
+        sections.forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.target).classList.add('active');
+      });
+    });
+
+    // -------- PLAN: TASKS WITH LOCALSTORAGE --------
+    const taskForm = document.getElementById('taskForm');
+    const taskList = document.getElementById('taskList');
+    let tasks = JSON.parse(localStorage.getItem('dailyflow_tasks') || '[]');
+
+    function getBadgeClass(type) {
+      if (type === 'study') return 'badge-study';
+      if (type === 'class') return 'badge-class';
+      return 'badge-personal';
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+      tasks.forEach((task, index) => {
+        const li = document.createElement('li');
+        li.className = 'task-item';
+        li.innerHTML = `
+          <div>
+            <div>${task.title}
+              <span class="badge ${getBadgeClass(task.type)}">${task.type}</span>
+            </div>
+            <div class="task-meta">${task.start || '--:--'} to ${task.end || '--:--'}</div>
+          </div>
+          <button class="btn secondary" data-index="${index}">Delete</button>
+        `;
+        taskList.appendChild(li);
+      });
+    }
+
+    taskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('taskTitle').value.trim();
+      const type = document.getElementById('taskType').value;
+      const start = document.getElementById('taskStart').value;
+      const end = document.getElementById('taskEnd').value;
+      if (!title) return;
+      tasks.push({ title, type, start, end });
+      localStorage.setItem('dailyflow_tasks', JSON.stringify(tasks));
+      taskForm.reset();
+      renderTasks();
+    });
+
+    taskList.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') {
+        const index = e.target.getAttribute('data-index');
+        tasks.splice(index, 1);
+        localStorage.setItem('dailyflow_tasks', JSON.stringify(tasks));
+        renderTasks();
+      }
+    });
+
+    renderTasks();
+
+    // -------- FOCUS: POMODORO TIMER --------
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const focusedMinutesEl = document.getElementById('focusedMinutes');
+    const sessionsDoneEl = document.getElementById('sessionsDone');
+
+    let timerDuration = 25 * 60; // seconds
+    let remainingTime = timerDuration;
+    let timerInterval = null;
+    let focusedMinutes = Number(localStorage.getItem('dailyflow_focusedMinutes') || 0);
+    let sessionsDone = Number(localStorage.getItem('dailyflow_sessionsDone') || 0);
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(remainingTime / 60)
+        .toString()
+        .padStart(2, '0');
+      const seconds = (remainingTime % 60).toString().padStart(2, '0');
+      timerDisplay.textContent = `${minutes}:${seconds}`;
+    }
+
+    function updateStats() {
+      focusedMinutesEl.textContent = focusedMinutes;
+      sessionsDoneEl.textContent = sessionsDone;
+    }
+
+    function startTimer() {
+      if (timerInterval) return; // already running
+      timerInterval = setInterval(() => {
+        if (remainingTime > 0) {
+          remainingTime--;
+          updateTimerDisplay();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          alert('Focus session completed!');
+          focusedMinutes += 25;
+          sessionsDone += 1;
+          localStorage.setItem('dailyflow_focusedMinutes', focusedMinutes);
+          localStorage.setItem('dailyflow_sessionsDone', sessionsDone);
+          updateStats();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      remainingTime = timerDuration;
+      updateTimerDisplay();
+    }
+
+    startBtn.addEventListener('click', startTimer);
+    pauseBtn.addEventListener('click', pauseTimer);
+    resetBtn.addEventListener('click', resetTimer);
+
+    updateTimerDisplay();
+    updateStats();
+
+    // -------- HABITS WITH LOCALSTORAGE + SIMPLE STREAK --------
+    const habitList = document.getElementById('habitList');
+    const defaultHabits = [
+      { id: 'morning_study', label: 'Morning study (1 hour)' },
+      { id: 'no_phone', label: 'No phone during study' },
+      { id: 'exercise', label: 'Exercise / walk' },
+      { id: 'sleep_early', label: 'Sleep by 11 PM' }
+    ];
+
+    function getTodayKey() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10); // YYYY-MM-DD
+    }
+
+    let habitData = JSON.parse(localStorage.getItem('dailyflow_habits') || '{}');
+
+    function calculateStreak(habitId) {
+      // Very simple streak: count consecutive days up to today
+      let streak = 0;
+      let current = new Date();
+      for (;;) {
+        const key = current.toISOString().slice(0, 10);
+        if (habitData[key] && habitData[key][habitId]) {
+          streak++;
+          current.setDate(current.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function renderHabits() {
+      const todayKey = getTodayKey();
+      habitList.innerHTML = '';
+      defaultHabits.forEach(habit => {
+        const doneToday = habitData[todayKey] && habitData[todayKey][habit.id];
+        const streak = calculateStreak(habit.id);
+        const li = document.createElement('li');
+        li.className = 'habit-item';
+        li.innerHTML = `
+          <label>
+            <input type="checkbox" data-habit-id="${habit.id}" ${doneToday ? 'checked' : ''} />
+            ${habit.label}
+          </label>
+          <span class="streak">Streak: ${streak} days</span>
+        `;
+        habitList.appendChild(li);
+      });
+    }
+
+    habitList.addEventListener('change', (e) => {
+      if (e.target.matches('input[type="checkbox"]')) {
+        const habitId = e.target.getAttribute('data-habit-id');
+        const todayKey = getTodayKey();
+        if (!habitData[todayKey]) habitData[todayKey] = {};
+        habitData[todayKey][habitId] = e.target.checked;
+        localStorage.setItem('dailyflow_habits', JSON.stringify(habitData));
+        renderHabits();
+      }
+    });
+
+    renderHabits();
+  </script>
+</body>
+</html>
